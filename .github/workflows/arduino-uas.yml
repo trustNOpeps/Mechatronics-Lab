@@ -1,0 +1,34 @@
+name: Arduino Uno practice checks
+on:
+  pull_request:
+    paths:
+      - 'arduino/**'
+      - 'examples/**'
+      - 'tests/**'
+      - '.github/workflows/arduino-uas.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Install AVR core and Servo library
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+          arduino-cli lib install Servo
+      - name: Compile existing ultrasonic-servo sketch
+        run: arduino-cli compile --fqbn arduino:avr:uno arduino/ultrasonic_servo
+      - name: Compile traffic light
+        run: arduino-cli compile --fqbn arduino:avr:uno examples/traffic_light
+      - name: Compile button LED
+        run: arduino-cli compile --fqbn arduino:avr:uno examples/button_led
+      - name: Run host logic tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -pedantic tests/controller.test.cpp -o /tmp/uas-controller-test
+          /tmp/uas-controller-test
